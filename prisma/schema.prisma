@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Service {
+  id   String @id @default(auto()) @map("_id") @db.ObjectId
+  code Int    @unique
+  name String
+}
+
+model Provider {
+  id           String @id @default(auto()) @map("_id") @db.ObjectId
+  providerNo   Int    @unique
+  name         String
+  monthlyQuota Int    @default(10)
+  usedQuota    Int    @default(0)
+
+  assignments LeadAssignment[]
+}
+
+model Lead {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  phone       String
+  city        String
+  serviceType Int
+  description String?
+  createdAt   DateTime @default(now())
+
+  assignments LeadAssignment[]
+
+  @@unique([phone, serviceType])
+}
+
+model LeadAssignment {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  leadId     String   @db.ObjectId
+  providerId String   @db.ObjectId
+  assignedAt DateTime @default(now())
+
+  lead     Lead     @relation(fields: [leadId], references: [id])
+  provider Provider @relation(fields: [providerId], references: [id])
+
+  @@unique([leadId, providerId])
+}
+
+model AllocationState {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  serviceType Int   @unique
+  cursor      Int   @default(0)
+}
+
+model WebhookEvent {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  eventKey    String   @unique
+  type        String
+  processedAt DateTime @default(now())
+}
