@@ -15,12 +15,24 @@ export async function POST() {
       serviceType,
       description: "Generated from the concurrency test panel",
     })
-      .then((lead) => ({
-        ok: true,
-        leadId: lead.id,
-        serviceType,
-        assignedProviders: lead.assignments.map((assignment) => assignment.providerId),
-      }))
+      .then((lead) => {
+        if (!lead) {
+          return {
+            ok: false,
+            serviceType,
+            message: "Lead was not created",
+          };
+        }
+
+        return {
+          ok: true,
+          leadId: lead.id,
+          serviceType,
+          assignedProviders: lead.assignments.map(
+            (assignment) => assignment.providerId,
+          ),
+        };
+      })
       .catch((error) => ({
         ok: false,
         serviceType,
