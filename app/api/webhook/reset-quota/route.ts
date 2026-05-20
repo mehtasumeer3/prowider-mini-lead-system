@@ -1,48 +1,30 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { createLeadAndAssign } from "@/lib/allocation";
+import { MONTHLY_QUOTA } from "@/lib/business-rules";
 
-export const runtime = "nodejs";
-
-export async function POST(req: NextRequest) {
+export async function POST() {
   try {
-    const body = await req.json();
+    await prisma.leadAssignment.deleteMany();
+    await prisma.lead.deleteMany();
 
-    if (!body.name || !body.phone || !body.city || !body.serviceType) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Missing required fields",
-        },
-        {
-          status: 400,
-        },
-      );
-    }
-
-    const result = await createLeadAndAssign(prisma, {
-      name: body.name,
-      phone: body.phone,
-      city: body.city,
-      serviceType: Number(body.serviceType),
-      description: body.description || "",
+    await prisma.provider.updateMany({
+      data: {
+        usedQuota: 0,
+        monthlyQuota: MONTHLY_QUOTA,
+      },
     });
 
     return NextResponse.json({
       success: true,
-      data: result,
+      message: "Provider quota reset to 10 and all assigned leads removed.",
     });
   } catch (error: any) {
-    console.error(error);
-
     return NextResponse.json(
       {
         success: false,
-        error: error.message || "Internal server error",
+        error: error.message,
       },
-      {
-        status: 500,
-      },
+      { status: 500 },
     );
   }
 }
